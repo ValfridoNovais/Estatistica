@@ -1,0 +1,1058 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Apresentação Premium - Medidas de Tendência Central</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- ECharts -->
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+
+    <!-- KaTeX for Math Formatting -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js" 
+        onload="renderMathInElement(document.body, {
+            delimiters: [
+                {left: '$$', right: '$$', display: true},
+                {left: '$', right: '$', display: false}
+            ],
+            throwOnError : false
+        });"></script>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            margin: 0;
+            font-family: 'Inter', sans-serif;
+            background-color: #0f172a; /* Fallback dark background */
+        }
+
+        /* Enforce 16:9 Aspect Ratio */
+        #presentation-area {
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: #000;
+        }
+
+        #deck {
+            width: 100%;
+            max-width: 1920px;
+            aspect-ratio: 16 / 9;
+            position: relative;
+            overflow: hidden;
+            /* Premium Gradient Background */
+            background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #0f172a 100%);
+            box-shadow: 0 0 50px rgba(0,0,0,0.5);
+        }
+
+        @media (max-aspect-ratio: 16/9) {
+            #deck { width: 100vw; height: calc(100vw * 9 / 16); }
+        }
+        @media (min-aspect-ratio: 16/9) {
+            #deck { height: 100vh; width: calc(100vh * 16 / 9); }
+        }
+
+        /* Slider Mechanics */
+        #slides-wrapper {
+            display: flex;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.6s cubic-bezier(0.25, 1, 0.5, 1);
+        }
+
+        .slide {
+            flex: 0 0 100%;
+            height: 100%;
+            position: relative;
+            padding: 5rem 6rem;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            opacity: 0;
+            transition: opacity 0.5s ease;
+        }
+        
+        .slide.active {
+            opacity: 1;
+        }
+
+        /* Glassmorphism utilities */
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+        }
+
+        /* Typography Enhancements */
+        .text-gradient {
+            background: linear-gradient(to right, #818cf8, #34d399);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        /* Controls */
+        .controls-bar {
+            position: absolute;
+            bottom: 1.5rem;
+            left: 0;
+            width: 100%;
+            padding: 0 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 50;
+        }
+
+        button {
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        button:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+        }
+        button:hover:not(:disabled) {
+            transform: translateY(-2px);
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        /* Animation Chips */
+        .chip {
+            position: absolute;
+            width: 60px;
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            font-weight: 700;
+            border-radius: 0.75rem;
+            color: white;
+            transition: left 0.6s cubic-bezier(0.34, 1.56, 0.64, 1), transform 0.4s ease, opacity 0.4s ease, background-color 0.4s ease, box-shadow 0.4s ease;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3);
+        }
+        
+        .chip.active { background: linear-gradient(135deg, #4f46e5, #4338ca); border: 1px solid #6366f1; }
+        
+        .chip.eliminated {
+            background: #334155;
+            color: #94a3b8;
+            opacity: 0.3;
+            transform: scale(0.85);
+            border: 1px solid #475569;
+            text-decoration: line-through;
+            text-decoration-thickness: 2px;
+            text-decoration-color: #ef4444;
+        }
+
+        .chip.highlighted {
+            background: linear-gradient(135deg, #10b981, #047857);
+            border: 2px solid #34d399;
+            transform: scale(1.15) translateY(-10px);
+            box-shadow: 0 0 20px rgba(16, 185, 129, 0.6);
+            z-index: 10;
+        }
+
+        /* Hide scrollbar for tables */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: rgba(255,255,255,0.05); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.3); }
+    </style>
+</head>
+<body>
+
+<div id="presentation-area">
+    <div id="deck">
+
+        <!-- Global Logo Placeholder -->
+        <div class="absolute top-8 right-8 z-50">
+            <div class="px-6 py-3 glass-panel rounded-lg flex items-center justify-center">
+                <span class="text-sm font-bold tracking-widest text-slate-300">LOGO DA EMPRESA</span>
+            </div>
+        </div>
+
+        <div id="slides-wrapper">
+
+            <!-- SLIDE 1: Capa -->
+            <div class="slide active" data-index="0">
+                <div class="flex flex-col items-center justify-center h-full text-center">
+                    <div class="mb-6 p-4 bg-indigo-500/20 rounded-full inline-block">
+                        <svg class="w-16 h-16 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
+                    </div>
+                    <h1 class="text-6xl font-extrabold text-white mb-4 tracking-tight leading-tight">
+                        Medidas de <span class="text-gradient">Tendência Central</span>
+                    </h1>
+                    <p class="text-2xl text-slate-400 font-light max-w-3xl">
+                        Média, Mediana e Moda: Descobrindo o coração dos seus dados de forma visual e intuitiva.
+                    </p>
+                </div>
+            </div>
+
+            <!-- SLIDE 2: Objetivos -->
+            <div class="slide" data-index="1">
+                <div class="absolute top-8 left-8">
+                    <h2 class="text-3xl font-bold text-white">Objetivos de Aprendizagem</h2>
+                </div>
+                
+                <div class="glass-panel rounded-2xl p-10 mt-12 w-full max-w-5xl mx-auto">
+                    <p class="text-xl text-slate-300 mb-8 leading-relaxed">
+                        Ao final desta apresentação, você será capaz de:
+                    </p>
+                    <ul class="space-y-6 text-xl text-white">
+                        <li class="flex items-start">
+                            <span class="flex-shrink-0 w-8 h-8 flex items-center justify-center rounded-full bg-indigo-500 text-white font-bold mr-4 mt-1">1</span>
+                            <span><strong>Definir</strong> e diferenciar Média, Mediana e Moda.</span>
+                        </li>
+                        <li class="flex items-start">
+                            <span class="flex-shrink-0 w-8 h-8 flex items-center justify-center rounded-full bg-indigo-500 text-white font-bold mr-4 mt-1">2</span>
+                            <span><strong>Calcular</strong> cada uma dessas medidas em conjuntos de dados simples.</span>
+                        </li>
+                        <li class="flex items-start">
+                            <span class="flex-shrink-0 w-8 h-8 flex items-center justify-center rounded-full bg-emerald-500 text-white font-bold mr-4 mt-1">3</span>
+                            <span><strong>Interpretar</strong> o impacto de valores extremos (<em>outliers</em>) nas análises.</span>
+                        </li>
+                        <li class="flex items-start">
+                            <span class="flex-shrink-0 w-8 h-8 flex items-center justify-center rounded-full bg-amber-500 text-white font-bold mr-4 mt-1">4</span>
+                            <span><strong>Escolher</strong> a medida mais adequada para contar a história correta com os dados.</span>
+                        </li>
+                    </ul>
+                </div>
+                <div class="absolute bottom-12 right-8 text-sm text-slate-500 uppercase tracking-widest font-semibold">Introdução</div>
+            </div>
+
+            <!-- SLIDE 3: Visão Geral -->
+            <div class="slide" data-index="2">
+                <div class="absolute top-8 left-8">
+                    <h2 class="text-3xl font-bold text-white">Visão Geral</h2>
+                </div>
+                
+                <div class="flex flex-col h-full justify-center mt-8">
+                    <p class="text-2xl text-slate-300 mb-12 text-center max-w-4xl mx-auto">
+                        Medidas de tendência central são valores únicos que tentam descrever um conjunto de dados identificando sua posição central.
+                    </p>
+
+                    <div class="grid grid-cols-3 gap-8">
+                        <!-- Card Média -->
+                        <div class="glass-panel p-8 rounded-2xl flex flex-col items-center text-center border-t-4 border-t-indigo-500 hover:-translate-y-2 transition-transform duration-300">
+                            <div class="text-4xl mb-4">🧮</div>
+                            <h3 class="text-2xl font-bold text-white mb-3">Média</h3>
+                            <p class="text-slate-400 text-lg">O ponto de equilíbrio. A soma de tudo dividida pela quantidade.</p>
+                        </div>
+                        
+                        <!-- Card Mediana -->
+                        <div class="glass-panel p-8 rounded-2xl flex flex-col items-center text-center border-t-4 border-t-emerald-500 hover:-translate-y-2 transition-transform duration-300">
+                            <div class="text-4xl mb-4">⚖️</div>
+                            <h3 class="text-2xl font-bold text-white mb-3">Mediana</h3>
+                            <p class="text-slate-400 text-lg">O centro exato. Divide os dados ordenados em duas metades iguais.</p>
+                        </div>
+
+                        <!-- Card Moda -->
+                        <div class="glass-panel p-8 rounded-2xl flex flex-col items-center text-center border-t-4 border-t-amber-500 hover:-translate-y-2 transition-transform duration-300">
+                            <div class="text-4xl mb-4">👑</div>
+                            <h3 class="text-2xl font-bold text-white mb-3">Moda</h3>
+                            <p class="text-slate-400 text-lg">O mais popular. O valor que se repete com maior frequência.</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="absolute bottom-12 right-8 text-sm text-slate-500 uppercase tracking-widest font-semibold">Conceitos Base</div>
+            </div>
+
+            <!-- SLIDE 4: Média Teoria -->
+            <div class="slide" data-index="3">
+                <div class="absolute top-8 left-8">
+                    <h2 class="text-3xl font-bold text-white">1. A Média (Aritmética)</h2>
+                </div>
+                
+                <div class="grid grid-cols-2 gap-12 items-center h-full mt-8">
+                    <div>
+                        <h3 class="text-4xl font-bold text-indigo-400 mb-6">A Medida Mais Famosa</h3>
+                        <p class="text-xl text-slate-300 mb-6 leading-relaxed">
+                            A média é obtida somando todos os valores de um conjunto e dividindo o resultado pelo número total de observações.
+                        </p>
+                        <ul class="space-y-4 text-lg text-slate-400 list-disc list-inside ml-4">
+                            <li>Usa <strong>todos</strong> os valores da amostra.</li>
+                            <li>É o "centro de gravidade" dos dados.</li>
+                            <li><span class="text-red-400 font-semibold">Atenção:</span> É muito sensível a valores extremos (<em>outliers</em>).</li>
+                        </ul>
+                    </div>
+                    
+                    <div class="glass-panel p-10 rounded-3xl flex flex-col items-center justify-center shadow-2xl relative overflow-hidden">
+                        <div class="absolute top-0 right-0 w-32 h-32 bg-indigo-500/20 rounded-bl-full blur-2xl"></div>
+                        <h4 class="text-slate-400 uppercase tracking-widest mb-6 font-semibold">Fórmula Algébrica</h4>
+                        <div class="text-4xl md:text-5xl text-white bg-slate-900/50 p-6 rounded-xl border border-slate-700 w-full text-center">
+                            $$ \bar{x} = \frac{\sum_{i=1}^{n} x_i}{n} $$
+                        </div>
+                        <div class="mt-6 text-slate-400 flex flex-col items-center text-sm gap-2">
+                            <span>$\bar{x}$ = Média Amostral</span>
+                            <span>$\sum$ = Somatório de todos os valores</span>
+                            <span>$n$ = Tamanho da amostra</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="absolute bottom-12 right-8 text-sm text-slate-500 uppercase tracking-widest font-semibold">Média</div>
+            </div>
+
+            <!-- SLIDE 5: Média Exemplo/Gráfico -->
+            <div class="slide" data-index="4">
+                <div class="absolute top-8 left-8">
+                    <h2 class="text-3xl font-bold text-white">Média na Prática & O Problema dos Outliers</h2>
+                </div>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 h-full mt-12">
+                    <div class="col-span-1 flex flex-col justify-center">
+                        <div class="glass-panel p-6 rounded-xl mb-6">
+                            <h4 class="text-indigo-400 font-bold mb-2">Conjunto de Dados (Salários)</h4>
+                            <p class="text-2xl font-mono text-white tracking-widest bg-slate-900/50 p-3 rounded">
+                                2, 3, 3, 4, 4, 5, <span class="text-red-400 font-bold">25</span>
+                            </p>
+                        </div>
+                        
+                        <div class="glass-panel p-6 rounded-xl">
+                            <h4 class="text-indigo-400 font-bold mb-4">Cálculo</h4>
+                            <div class="text-xl text-white mb-2">
+                                $$ \bar{x} = \frac{2+3+3+4+4+5+25}{7} $$
+                            </div>
+                            <div class="text-2xl text-white font-bold border-t border-slate-600 pt-4 mt-2">
+                                $$ \bar{x} = \frac{46}{7} \approx 6.57 $$
+                            </div>
+                            <p class="text-sm text-slate-400 mt-4 leading-relaxed">
+                                Observe como o valor <strong class="text-red-400">25</strong> puxou a média para 6.57, um valor maior que quase todos os outros salários!
+                            </p>
+                        </div>
+                    </div>
+                    
+                    <div class="col-span-2 glass-panel rounded-xl p-4 relative flex items-center justify-center">
+                        <div id="meanChart" class="w-full h-full min-h-[400px]"></div>
+                    </div>
+                </div>
+                <div class="absolute bottom-12 right-8 text-sm text-slate-500 uppercase tracking-widest font-semibold">Média</div>
+            </div>
+
+            <!-- SLIDE 6: Mediana Teoria -->
+            <div class="slide" data-index="5">
+                <div class="absolute top-8 left-8">
+                    <h2 class="text-3xl font-bold text-white">2. A Mediana</h2>
+                </div>
+                
+                <div class="flex flex-col items-center justify-center h-full mt-8 text-center max-w-4xl mx-auto">
+                    <div class="text-6xl mb-6">✂️</div>
+                    <h3 class="text-4xl font-bold text-emerald-400 mb-6">O Valor do Meio</h3>
+                    <p class="text-2xl text-slate-300 mb-8 leading-relaxed">
+                        A mediana é o valor que separa a metade maior da metade menor de uma amostra de dados. Ela é extremamente <strong>resistente a outliers</strong>.
+                    </p>
+                    
+                    <div class="glass-panel p-8 rounded-2xl w-full border border-emerald-500/30">
+                        <h4 class="text-xl font-bold text-white mb-6 uppercase tracking-wider">Regra de Ouro</h4>
+                        <div class="text-2xl text-emerald-300 font-semibold mb-4">
+                            1º Passo: <span class="text-white">Sempre ordene os dados (crescente ou decrescente).</span>
+                        </div>
+                        <div class="text-2xl text-emerald-300 font-semibold">
+                            2º Passo: <span class="text-white">Encontre a posição central.</span>
+                        </div>
+                    </div>
+                    
+                    <p class="text-lg text-slate-400 mt-8">
+                        A forma de encontrar o centro depende se a quantidade de números (n) é <strong>Ímpar</strong> ou <strong>Par</strong>. Vamos ver na prática!
+                    </p>
+                </div>
+                <div class="absolute bottom-12 right-8 text-sm text-slate-500 uppercase tracking-widest font-semibold">Mediana</div>
+            </div>
+
+            <!-- SLIDE 7: Mediana Ímpar Interativo -->
+            <div class="slide" data-index="6">
+                <div class="absolute top-8 left-8">
+                    <h2 class="text-3xl font-bold text-white">Mediana: Quantidade Ímpar (n=13)</h2>
+                </div>
+                
+                <div class="flex flex-col h-full mt-16 relative w-full">
+                    
+                    <div class="text-center mb-12 h-16">
+                        <p id="odd-instruction" class="text-2xl text-slate-300 transition-opacity duration-300">
+                            Temos 13 valores. Clique em "Ordenar" para começar.
+                        </p>
+                        <div id="odd-formula" class="hidden text-3xl text-emerald-400 font-bold mt-2">
+                            $$ Posição = \frac{n + 1}{2} = \frac{13 + 1}{2} = 7ª \text{ posição} $$
+                        </div>
+                    </div>
+
+                    <!-- Interactive Area -->
+                    <div class="relative w-full h-32 mt-4" id="odd-playground">
+                        <!-- Chips injected by JS -->
+                    </div>
+
+                    <!-- Controls -->
+                    <div class="mt-auto flex justify-center gap-6 pb-8">
+                        <button id="btn-odd-action" class="bg-emerald-600 hover:bg-emerald-500 text-white px-8 py-3 rounded-lg font-bold text-lg shadow-[0_0_15px_rgba(16,185,129,0.4)]">
+                            Ordenar
+                        </button>
+                        <button id="btn-odd-reset" class="bg-slate-700 hover:bg-slate-600 text-white px-8 py-3 rounded-lg font-bold text-lg border border-slate-500">
+                            Reiniciar
+                        </button>
+                    </div>
+                </div>
+                <div class="absolute bottom-12 right-8 text-sm text-slate-500 uppercase tracking-widest font-semibold">Mediana (Ímpar)</div>
+            </div>
+
+            <!-- SLIDE 8: Mediana Ímpar Conclusão -->
+            <div class="slide" data-index="7">
+                <div class="absolute top-8 left-8">
+                    <h2 class="text-3xl font-bold text-white">Mediana Ímpar: Conclusão</h2>
+                </div>
+                
+                <div class="flex flex-col items-center justify-center h-full mt-8">
+                    <div class="glass-panel p-10 rounded-2xl max-w-4xl text-center">
+                        <h3 class="text-3xl font-bold text-emerald-400 mb-6">Resumo para N Ímpar</h3>
+                        
+                        <div class="text-2xl text-white mb-8 bg-slate-900/50 p-6 rounded-lg font-mono">
+                            <span class="text-slate-500">11, 15, 22, 28, 34, 41, </span> 
+                            <span class="text-emerald-400 font-bold border-b-2 border-emerald-400 pb-1">45</span> 
+                            <span class="text-slate-500">, 56, 67, 72, 78, 89, 90</span>
+                        </div>
+
+                        <p class="text-xl text-slate-300 leading-relaxed text-left">
+                            Como tínhamos <strong>13</strong> elementos, a mediana é exatamente o valor que está no meio após a ordenação. 
+                        </p>
+                        <div class="mt-6 p-4 border-l-4 border-emerald-500 bg-emerald-900/20 text-left">
+                            <p class="text-lg text-emerald-100">
+                                Existem exatos 6 valores menores que 45, e 6 valores maiores que 45. O centro perfeito da distribuição.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+                <div class="absolute bottom-12 right-8 text-sm text-slate-500 uppercase tracking-widest font-semibold">Mediana (Ímpar)</div>
+            </div>
+
+            <!-- SLIDE 9: Mediana Par Interativo -->
+            <div class="slide" data-index="8">
+                <div class="absolute top-8 left-8">
+                    <h2 class="text-3xl font-bold text-white">Mediana: Quantidade Par (n=14)</h2>
+                </div>
+                
+                <div class="flex flex-col h-full mt-16 relative w-full">
+                    
+                    <div class="text-center mb-8 h-20 flex flex-col justify-center">
+                        <p id="even-instruction" class="text-2xl text-slate-300 transition-opacity duration-300">
+                            Temos 14 valores. O que acontece quando não há um único centro?
+                        </p>
+                        <div id="even-formula" class="hidden text-3xl text-emerald-400 font-bold">
+                            $$ Mediana = \frac{39 + 47}{2} = 43 $$
+                        </div>
+                    </div>
+
+                    <!-- Interactive Area -->
+                    <div class="relative w-full h-32 mt-4" id="even-playground">
+                        <!-- Chips injected by JS -->
+                    </div>
+
+                    <!-- Controls -->
+                    <div class="mt-auto flex justify-center gap-6 pb-8">
+                        <button id="btn-even-action" class="bg-emerald-600 hover:bg-emerald-500 text-white px-8 py-3 rounded-lg font-bold text-lg shadow-[0_0_15px_rgba(16,185,129,0.4)]">
+                            Ordenar
+                        </button>
+                        <button id="btn-even-reset" class="bg-slate-700 hover:bg-slate-600 text-white px-8 py-3 rounded-lg font-bold text-lg border border-slate-500">
+                            Reiniciar
+                        </button>
+                    </div>
+                </div>
+                <div class="absolute bottom-12 right-8 text-sm text-slate-500 uppercase tracking-widest font-semibold">Mediana (Par)</div>
+            </div>
+
+            <!-- SLIDE 10: Mediana Par Conclusão -->
+            <div class="slide" data-index="9">
+                <div class="absolute top-8 left-8">
+                    <h2 class="text-3xl font-bold text-white">Mediana Par: Conclusão</h2>
+                </div>
+                
+                <div class="flex flex-col items-center justify-center h-full mt-8">
+                    <div class="glass-panel p-10 rounded-2xl max-w-4xl text-center w-full">
+                        <h3 class="text-3xl font-bold text-emerald-400 mb-6">Cálculo para N Par</h3>
+                        
+                        <div class="text-xl text-slate-300 mb-6 bg-slate-900/50 p-6 rounded-lg font-mono">
+                            <span class="text-slate-500">7, 15, 18, 22, 29, 31, </span> 
+                            <span class="text-emerald-400 font-bold border-2 border-emerald-500/50 p-1 rounded bg-emerald-900/30">39, 47</span> 
+                            <span class="text-slate-500">, 50, 62, 76, 84, 93, 98</span>
+                        </div>
+
+                        <p class="text-xl text-slate-300 leading-relaxed text-left mb-6">
+                            Para conjuntos pares, pegamos os <strong>dois valores centrais</strong> (posições $n/2$ e $n/2 + 1$) e calculamos a média simples entre eles.
+                        </p>
+
+                        <div class="bg-slate-800 p-6 rounded-xl border border-slate-600 inline-block">
+                            <div class="text-3xl text-white">
+                                $$ Md = \frac{x_7 + x_8}{2} = \frac{39 + 47}{2} = 43 $$
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="absolute bottom-12 right-8 text-sm text-slate-500 uppercase tracking-widest font-semibold">Mediana (Par)</div>
+            </div>
+
+            <!-- SLIDE 11: Moda Teoria -->
+            <div class="slide" data-index="10">
+                <div class="absolute top-8 left-8">
+                    <h2 class="text-3xl font-bold text-white">3. A Moda</h2>
+                </div>
+                
+                <div class="grid grid-cols-2 gap-12 items-center h-full mt-8">
+                    <div>
+                        <h3 class="text-4xl font-bold text-amber-400 mb-6">O Mais Popular</h3>
+                        <p class="text-xl text-slate-300 mb-6 leading-relaxed">
+                            A <strong>Moda</strong> é simplesmente o valor (ou categoria) que aparece com maior frequência no conjunto de dados.
+                        </p>
+                        
+                        <div class="space-y-4">
+                            <div class="glass-panel p-4 rounded-lg border-l-4 border-l-amber-400">
+                                <h4 class="font-bold text-white">Unimodal</h4>
+                                <p class="text-slate-400 font-mono text-sm">2, 3, <span class="text-amber-400 font-bold">4, 4, 4</span>, 5, 8 &rarr; Moda: 4</p>
+                            </div>
+                            <div class="glass-panel p-4 rounded-lg border-l-4 border-l-amber-500">
+                                <h4 class="font-bold text-white">Bimodal / Multimodal</h4>
+                                <p class="text-slate-400 font-mono text-sm"><span class="text-amber-500 font-bold">2, 2</span>, 5, <span class="text-amber-500 font-bold">7, 7</span>, 9 &rarr; Modas: 2 e 7</p>
+                            </div>
+                            <div class="glass-panel p-4 rounded-lg border-l-4 border-l-slate-500">
+                                <h4 class="font-bold text-white">Amodal</h4>
+                                <p class="text-slate-400 font-mono text-sm">1, 2, 3, 4, 5 &rarr; Nenhuma moda (todos empatam).</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="glass-panel rounded-xl p-4 h-full min-h-[400px] flex items-center justify-center">
+                        <!-- ECharts Placeholder -->
+                         <div id="modeChart" class="w-full h-full"></div>
+                    </div>
+                </div>
+                <div class="absolute bottom-12 right-8 text-sm text-slate-500 uppercase tracking-widest font-semibold">Moda</div>
+            </div>
+
+            <!-- SLIDE 12: Comparativo -->
+            <div class="slide" data-index="11">
+                <div class="absolute top-8 left-8">
+                    <h2 class="text-3xl font-bold text-white">Comparativo: Qual usar?</h2>
+                </div>
+                
+                <div class="flex flex-col justify-center h-full mt-10">
+                    <div class="overflow-hidden rounded-2xl glass-panel border border-slate-600">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-800/80 text-white text-lg">
+                                    <th class="p-6 w-1/4 border-b border-slate-600">Medida</th>
+                                    <th class="p-6 w-1/4 border-b border-slate-600">Prós</th>
+                                    <th class="p-6 w-1/4 border-b border-slate-600">Contras</th>
+                                    <th class="p-6 w-1/4 border-b border-slate-600">Quando usar?</th>
+                                </tr>
+                            </thead>
+                            <tbody class="text-slate-300 text-base">
+                                <tr class="border-b border-slate-700/50 hover:bg-white/5 transition-colors">
+                                    <td class="p-6 font-bold text-indigo-400 text-xl">Média</td>
+                                    <td class="p-6">Usa todos os dados para o cálculo. Intuitiva.</td>
+                                    <td class="p-6">Muito distorcida por valores atípicos (outliers).</td>
+                                    <td class="p-6">Distribuições simétricas e sem valores absurdos.</td>
+                                </tr>
+                                <tr class="border-b border-slate-700/50 hover:bg-white/5 transition-colors">
+                                    <td class="p-6 font-bold text-emerald-400 text-xl">Mediana</td>
+                                    <td class="p-6">Resistente a outliers. Representa o centro real.</td>
+                                    <td class="p-6">Ignora a magnitude exata dos valores extremos.</td>
+                                    <td class="p-6">Renda, preços de casas, dados muito assimétricos.</td>
+                                </tr>
+                                <tr class="hover:bg-white/5 transition-colors">
+                                    <td class="p-6 font-bold text-amber-400 text-xl">Moda</td>
+                                    <td class="p-6">Única aplicável a dados qualitativos (categorias).</td>
+                                    <td class="p-6">Pode não existir ou haver várias. Ruim para dados contínuos.</td>
+                                    <td class="p-6">Identificar o "mais comum" (ex: tamanho de camisa mais vendido).</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="absolute bottom-12 right-8 text-sm text-slate-500 uppercase tracking-widest font-semibold">Resumo</div>
+            </div>
+
+            <!-- SLIDE 13: Exercícios -->
+            <div class="slide" data-index="12">
+                <div class="absolute top-8 left-8">
+                    <h2 class="text-3xl font-bold text-white">Exercícios Rápidos</h2>
+                </div>
+                
+                <div class="flex flex-col justify-center h-full mt-8 max-w-4xl mx-auto w-full">
+                    <div class="bg-slate-800/50 p-8 rounded-2xl border border-slate-600 mb-8">
+                        <p class="text-xl text-white mb-4">Considere as idades de um grupo de amigos: <br>
+                        <span class="font-mono text-2xl text-sky-300 font-bold">18, 21, 21, 25, 82</span></p>
+                        
+                        <ol class="list-decimal list-inside space-y-4 text-lg text-slate-300 ml-4">
+                            <li>Qual é a <strong>Moda</strong>?</li>
+                            <li>Qual é a <strong>Mediana</strong>?</li>
+                            <li>A <strong>Média</strong> será maior ou menor que a Mediana? Por quê?</li>
+                        </ol>
+                    </div>
+
+                    <div class="text-center">
+                        <button id="btn-toggle-answer" class="bg-blue-600 hover:bg-blue-500 text-white px-6 py-3 rounded-lg font-bold transition-colors">
+                            Mostrar Gabarito
+                        </button>
+                    </div>
+
+                    <div id="answer-box" class="mt-8 glass-panel p-6 rounded-xl border-l-4 border-l-emerald-500 hidden opacity-0 transition-opacity duration-500">
+                        <h4 class="text-emerald-400 font-bold text-xl mb-3">Respostas:</h4>
+                        <ol class="list-decimal list-inside space-y-2 text-slate-200">
+                            <li>Moda = <strong>21</strong> (aparece duas vezes).</li>
+                            <li>Mediana = <strong>21</strong> (valor do meio, já está ordenado).</li>
+                            <li>A Média (33.4) é <strong>maior</strong> que a mediana, pois o valor 82 (outlier) "puxa" a média para cima.</li>
+                        </ol>
+                    </div>
+                </div>
+                <div class="absolute bottom-12 right-8 text-sm text-slate-500 uppercase tracking-widest font-semibold">Prática</div>
+            </div>
+
+            <!-- SLIDE 14: Encerramento -->
+            <div class="slide" data-index="13">
+                <div class="flex flex-col items-center justify-center h-full text-center">
+                    <div class="mb-6">
+                        <svg class="w-24 h-24 text-emerald-400 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    </div>
+                    <h2 class="text-5xl font-bold text-white mb-6">Excelente!</h2>
+                    <p class="text-2xl text-slate-400 max-w-2xl leading-relaxed">
+                        Você concluiu o módulo sobre Medidas de Tendência Central. Agora você sabe como resumir dados usando a <strong>Média</strong>, a <strong>Mediana</strong> e a <strong>Moda</strong>.
+                    </p>
+                    <div class="mt-12">
+                        <button class="bg-white/10 hover:bg-white/20 text-white border border-white/30 px-8 py-3 rounded-full font-semibold transition-all">
+                            Retornar ao Início
+                        </button>
+                    </div>
+                </div>
+                <div class="absolute bottom-12 right-8 text-sm text-slate-500 uppercase tracking-widest font-semibold">Fim</div>
+            </div>
+
+        </div> <!-- /slides-wrapper -->
+
+        <!-- Navigation UI -->
+        <div class="controls-bar">
+            <div class="flex space-x-2">
+                <button id="btn-prev" class="bg-white/10 hover:bg-white/20 p-3 rounded-full border border-white/20 text-white" aria-label="Slide Anterior">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
+                </button>
+                <button id="btn-next" class="bg-white/10 hover:bg-white/20 p-3 rounded-full border border-white/20 text-white" aria-label="Próximo Slide">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
+                </button>
+            </div>
+            
+            <div class="text-slate-400 font-mono text-sm bg-black/40 px-4 py-1 rounded-full border border-white/10">
+                Slide <span id="current-slide-num" class="text-white font-bold">1</span> / <span id="total-slide-num">14</span>
+            </div>
+
+            <button id="btn-fullscreen" class="bg-white/10 hover:bg-white/20 px-4 py-2 rounded-lg border border-white/20 text-white text-sm font-semibold flex items-center gap-2" aria-label="Tela Cheia">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"></path></svg>
+                Tela Cheia
+            </button>
+        </div>
+
+    </div> <!-- /deck -->
+</div> <!-- /presentation-area -->
+
+<script>
+    // --- Slide Navigation Logic ---
+    const slidesWrapper = document.getElementById('slides-wrapper');
+    const slides = document.querySelectorAll('.slide');
+    const btnPrev = document.getElementById('btn-prev');
+    const btnNext = document.getElementById('btn-next');
+    const currentNumEl = document.getElementById('current-slide-num');
+    const totalNumEl = document.getElementById('total-slide-num');
+    const btnReturnHome = document.querySelector('.slide[data-index="13"] button');
+    
+    let currentSlideIndex = 0;
+    const totalSlides = slides.length;
+    totalNumEl.innerText = totalSlides;
+
+    function updateSlides() {
+        slidesWrapper.style.transform = `translateX(-${currentSlideIndex * 100}%)`;
+        currentNumEl.innerText = currentSlideIndex + 1;
+        
+        slides.forEach((slide, index) => {
+            if (index === currentSlideIndex) {
+                slide.classList.add('active');
+            } else {
+                slide.classList.remove('active');
+            }
+        });
+
+        btnPrev.disabled = currentSlideIndex === 0;
+        btnNext.disabled = currentSlideIndex === totalSlides - 1;
+    }
+
+    function nextSlide() {
+        if (currentSlideIndex < totalSlides - 1) {
+            currentSlideIndex++;
+            updateSlides();
+        }
+    }
+
+    function prevSlide() {
+        if (currentSlideIndex > 0) {
+            currentSlideIndex--;
+            updateSlides();
+        }
+    }
+
+    btnNext.addEventListener('click', nextSlide);
+    btnPrev.addEventListener('click', prevSlide);
+    btnReturnHome.addEventListener('click', () => {
+        currentSlideIndex = 0;
+        updateSlides();
+    });
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowRight' || e.key === 'Space') nextSlide();
+        if (e.key === 'ArrowLeft') prevSlide();
+    });
+
+    updateSlides();
+
+    // --- Fullscreen Logic ---
+    const btnFullscreen = document.getElementById('btn-fullscreen');
+    const presentationArea = document.getElementById('presentation-area');
+
+    btnFullscreen.addEventListener('click', () => {
+        if (!document.fullscreenElement) {
+            if (presentationArea.requestFullscreen) {
+                presentationArea.requestFullscreen();
+            } else if (presentationArea.webkitRequestFullscreen) { /* Safari */
+                presentationArea.webkitRequestFullscreen();
+            } else if (presentationArea.msRequestFullscreen) { /* IE11 */
+                presentationArea.msRequestFullscreen();
+            }
+        } else {
+            if (document.exitFullscreen) {
+                document.exitFullscreen();
+            } else if (document.webkitExitFullscreen) { /* Safari */
+                document.webkitExitFullscreen();
+            } else if (document.msExitFullscreen) { /* IE11 */
+                document.msExitFullscreen();
+            }
+        }
+    });
+
+    // --- ECharts Implementations ---
+    window.addEventListener('load', () => {
+        // Mean Chart
+        const meanChart = echarts.init(document.getElementById('meanChart'));
+        const meanOption = {
+            backgroundColor: 'transparent',
+            tooltip: { trigger: 'axis' },
+            grid: { left: '10%', right: '10%', bottom: '15%', top: '10%' },
+            xAxis: {
+                type: 'category',
+                data: ['P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'P7'],
+                axisLabel: { color: '#cbd5e1' },
+                axisLine: { lineStyle: { color: '#475569' } }
+            },
+            yAxis: {
+                type: 'value',
+                axisLabel: { color: '#cbd5e1' },
+                splitLine: { lineStyle: { color: '#334155', type: 'dashed' } }
+            },
+            series: [{
+                data: [
+                    {value: 2, itemStyle: {color: '#818cf8'}},
+                    {value: 3, itemStyle: {color: '#818cf8'}},
+                    {value: 3, itemStyle: {color: '#818cf8'}},
+                    {value: 4, itemStyle: {color: '#818cf8'}},
+                    {value: 4, itemStyle: {color: '#818cf8'}},
+                    {value: 5, itemStyle: {color: '#818cf8'}},
+                    {value: 25, itemStyle: {color: '#ef4444'}} // Outlier
+                ],
+                type: 'bar',
+                barWidth: '50%',
+                itemStyle: { borderRadius: [4, 4, 0, 0] },
+                markLine: {
+                    symbol: 'none',
+                    data: [{ type: 'average', name: 'Média (6.57)' }],
+                    lineStyle: { color: '#f59e0b', width: 3, type: 'solid' },
+                    label: { color: '#fcd34d', formatter: 'Média', position: 'end', fontWeight: 'bold' }
+                }
+            }]
+        };
+        meanChart.setOption(meanOption);
+
+        // Mode Chart
+        const modeChart = echarts.init(document.getElementById('modeChart'));
+        const modeOption = {
+            backgroundColor: 'transparent',
+            title: { text: 'Distribuição Bimodal', textStyle: { color: '#cbd5e1', fontSize: 14 }, left: 'center', top: 0 },
+            tooltip: { trigger: 'axis' },
+            grid: { left: '10%', right: '10%', bottom: '15%', top: '15%' },
+            xAxis: {
+                type: 'category',
+                data: ['Camisa P', 'Camisa M', 'Camisa G', 'Camisa GG', 'Camisa XG'],
+                axisLabel: { color: '#cbd5e1' },
+                axisLine: { lineStyle: { color: '#475569' } }
+            },
+            yAxis: {
+                type: 'value',
+                name: 'Vendas',
+                nameTextStyle: { color: '#cbd5e1' },
+                axisLabel: { color: '#cbd5e1' },
+                splitLine: { lineStyle: { color: '#334155', type: 'dashed' } }
+            },
+            series: [{
+                data: [
+                    {value: 45, itemStyle: {color: '#475569'}},
+                    {value: 120, itemStyle: {color: '#fbbf24'}}, // Mode 1
+                    {value: 60, itemStyle: {color: '#475569'}},
+                    {value: 120, itemStyle: {color: '#fbbf24'}}, // Mode 2
+                    {value: 30, itemStyle: {color: '#475569'}}
+                ],
+                type: 'bar',
+                barWidth: '60%',
+                itemStyle: { borderRadius: [4, 4, 0, 0] }
+            }]
+        };
+        modeChart.setOption(modeOption);
+
+        window.addEventListener('resize', () => {
+            meanChart.resize();
+            modeChart.resize();
+        });
+    });
+
+    // --- Interactive Median Logic ---
+    
+    // Config: Container width to calculate centering
+    const containerWidth = 800; // approximate width of the playground div
+    const chipWidth = 60;
+    const gap = 12;
+
+    function renderChips(containerId, dataArray, instancesArray) {
+        const container = document.getElementById(containerId);
+        container.innerHTML = '';
+        instancesArray.length = 0; // clear
+
+        const n = dataArray.length;
+        const totalWidth = (n * chipWidth) + ((n - 1) * gap);
+        const startLeft = `calc(50% - ${totalWidth / 2}px)`;
+
+        dataArray.forEach((val, i) => {
+            let div = document.createElement('div');
+            div.className = 'chip active';
+            div.innerText = val;
+            // Initial positioning based on array index
+            div.style.left = `calc(${startLeft} + ${i * (chipWidth + gap)}px)`;
+            container.appendChild(div);
+            
+            instancesArray.push({
+                el: div,
+                val: val,
+                currentVisualIdx: i
+            });
+        });
+    }
+
+    // --- ODD MEDIAN ---
+    const oddDataInitial = [45, 12, 89, 23, 56, 34, 78, 90, 11, 67, 5, 41, 72]; // 13 items
+    let oddChips = [];
+    let oddState = 0; // 0: initial, 1: sorting/sorted, 2: eliminating, 3: done
+    let oddEliminateInterval;
+
+    const oddPlayground = 'odd-playground';
+    const btnOddAction = document.getElementById('btn-odd-action');
+    const btnOddReset = document.getElementById('btn-odd-reset');
+    const oddInstruction = document.getElementById('odd-instruction');
+    const oddFormula = document.getElementById('odd-formula');
+
+    function initOdd() {
+        clearInterval(oddEliminateInterval);
+        oddState = 0;
+        renderChips(oddPlayground, oddDataInitial, oddChips);
+        btnOddAction.innerText = "Ordenar";
+        btnOddAction.disabled = false;
+        oddInstruction.innerText = 'Temos 13 valores. Clique em "Ordenar" para começar.';
+        oddInstruction.classList.remove('hidden', 'opacity-0');
+        oddFormula.classList.add('hidden');
+    }
+
+    function processOdd() {
+        if (oddState === 0) {
+            // Sort Action
+            btnOddAction.disabled = true;
+            oddInstruction.innerText = "Ordenando valores...";
+            
+            // Sort the array logically based on value
+            oddChips.sort((a, b) => a.val - b.val);
+            
+            // Apply new positions visually
+            const n = oddChips.length;
+            const totalWidth = (n * chipWidth) + ((n - 1) * gap);
+            const startLeft = `calc(50% - ${totalWidth / 2}px)`;
+
+            oddChips.forEach((chip, i) => {
+                chip.el.style.left = `calc(${startLeft} + ${i * (chipWidth + gap)}px)`;
+                chip.currentVisualIdx = i; // update logic pos
+            });
+
+            oddState = 1;
+            setTimeout(() => {
+                btnOddAction.innerText = "Encontrar Centro";
+                btnOddAction.disabled = false;
+                oddInstruction.innerText = "Valores ordenados! Agora vamos eliminar os extremos.";
+            }, 800); // wait for transition
+        } 
+        else if (oddState === 1) {
+            // Eliminate Action
+            btnOddAction.disabled = true;
+            oddInstruction.innerText = "Eliminando par de extremos (menor e maior)...";
+            oddState = 2;
+            
+            let step = 0;
+            const n = oddChips.length;
+            const centerIdx = Math.floor(n / 2); // 6
+
+            oddEliminateInterval = setInterval(() => {
+                if (step < centerIdx) {
+                    // eliminate left and right
+                    oddChips[step].el.classList.replace('active', 'eliminated');
+                    oddChips[n - 1 - step].el.classList.replace('active', 'eliminated');
+                    step++;
+                } else {
+                    clearInterval(oddEliminateInterval);
+                    // Highlight center
+                    oddChips[centerIdx].el.classList.replace('active', 'highlighted');
+                    oddInstruction.classList.add('opacity-0'); // hide text to show formula
+                    setTimeout(() => {
+                        oddInstruction.classList.add('hidden');
+                        oddFormula.classList.remove('hidden');
+                    }, 300);
+                    
+                    btnOddAction.innerText = "Concluído";
+                    oddState = 3;
+                }
+            }, 800);
+        }
+    }
+
+    btnOddAction.addEventListener('click', processOdd);
+    btnOddReset.addEventListener('click', initOdd);
+
+    // --- EVEN MEDIAN ---
+    const evenDataInitial = [50, 15, 84, 22, 93, 31, 7, 76, 18, 62, 39, 47, 29, 98]; // 14 items
+    let evenChips = [];
+    let evenState = 0; 
+    let evenEliminateInterval;
+
+    const evenPlayground = 'even-playground';
+    const btnEvenAction = document.getElementById('btn-even-action');
+    const btnEvenReset = document.getElementById('btn-even-reset');
+    const evenInstruction = document.getElementById('even-instruction');
+    const evenFormula = document.getElementById('even-formula');
+
+    function initEven() {
+        clearInterval(evenEliminateInterval);
+        evenState = 0;
+        renderChips(evenPlayground, evenDataInitial, evenChips);
+        btnEvenAction.innerText = "Ordenar";
+        btnEvenAction.disabled = false;
+        evenInstruction.innerText = 'Temos 14 valores. O que acontece quando não há um único centro?';
+        evenInstruction.classList.remove('hidden', 'opacity-0');
+        evenFormula.classList.add('hidden');
+    }
+
+    function processEven() {
+        if (evenState === 0) {
+            btnEvenAction.disabled = true;
+            evenInstruction.innerText = "Ordenando valores...";
+            
+            evenChips.sort((a, b) => a.val - b.val);
+            
+            const n = evenChips.length;
+            const totalWidth = (n * chipWidth) + ((n - 1) * gap);
+            const startLeft = `calc(50% - ${totalWidth / 2}px)`;
+
+            evenChips.forEach((chip, i) => {
+                chip.el.style.left = `calc(${startLeft} + ${i * (chipWidth + gap)}px)`;
+                chip.currentVisualIdx = i;
+            });
+
+            evenState = 1;
+            setTimeout(() => {
+                btnEvenAction.innerText = "Encontrar Centros";
+                btnEvenAction.disabled = false;
+                evenInstruction.innerText = "Valores ordenados! Eliminando os extremos...";
+            }, 800);
+        } 
+        else if (evenState === 1) {
+            btnEvenAction.disabled = true;
+            evenInstruction.innerText = "Eliminando...";
+            evenState = 2;
+            
+            let step = 0;
+            const n = evenChips.length;
+            const centerRightIdx = n / 2; // 7
+            const centerLeftIdx = centerRightIdx - 1; // 6
+
+            evenEliminateInterval = setInterval(() => {
+                if (step < centerLeftIdx) {
+                    evenChips[step].el.classList.replace('active', 'eliminated');
+                    evenChips[n - 1 - step].el.classList.replace('active', 'eliminated');
+                    step++;
+                } else {
+                    clearInterval(evenEliminateInterval);
+                    
+                    evenChips[centerLeftIdx].el.classList.replace('active', 'highlighted');
+                    evenChips[centerRightIdx].el.classList.replace('active', 'highlighted');
+                    
+                    evenInstruction.classList.add('opacity-0');
+                    setTimeout(() => {
+                        evenInstruction.classList.add('hidden');
+                        evenFormula.classList.remove('hidden');
+                    }, 300);
+                    
+                    btnEvenAction.innerText = "Concluído";
+                    evenState = 3;
+                }
+            }, 800);
+        }
+    }
+
+    btnEvenAction.addEventListener('click', processEven);
+    btnEvenReset.addEventListener('click', initEven);
+
+    // Initialize interactive sections on load
+    window.addEventListener('DOMContentLoaded', () => {
+        initOdd();
+        initEven();
+    });
+
+    // --- Exercises Toggle ---
+    const btnToggleAnswer = document.getElementById('btn-toggle-answer');
+    const answerBox = document.getElementById('answer-box');
+    let answerVisible = false;
+
+    btnToggleAnswer.addEventListener('click', () => {
+        answerVisible = !answerVisible;
+        if (answerVisible) {
+            answerBox.classList.remove('hidden');
+            // Small timeout to allow display block to apply before changing opacity
+            setTimeout(() => answerBox.classList.remove('opacity-0'), 10);
+            btnToggleAnswer.innerText = "Ocultar Gabarito";
+        } else {
+            answerBox.classList.add('opacity-0');
+            setTimeout(() => answerBox.classList.add('hidden'), 500); // wait for transition
+            btnToggleAnswer.innerText = "Mostrar Gabarito";
+        }
+    });
+
+</script>
+</body>
+</html>

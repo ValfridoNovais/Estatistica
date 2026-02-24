@@ -1,0 +1,65 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply m-0 font-sans bg-slate-900 text-slate-100 overflow-hidden;
+  }
+}
+
+@layer components {
+
+  /* Glassmorphism utilities */
+  .glass-panel {
+    @apply bg-white/5 backdrop-blur-md border border-white/10;
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+  }
+
+  /* Typography Enhancements */
+  .text-gradient {
+    @apply bg-gradient-to-r from-indigo-400 to-emerald-400 bg-clip-text text-transparent;
+  }
+
+  .slide-title {
+    @apply text-[3vw] font-bold text-white mb-8;
+  }
+
+  /* Animation Chips */
+  .chip {
+    @apply absolute w-[60px] h-[60px] flex items-center justify-center text-2xl font-bold rounded-xl text-white shadow-lg transition-all duration-500 ease-out;
+  }
+
+  .chip-active {
+    @apply bg-gradient-to-br from-indigo-600 to-indigo-800 border border-indigo-500;
+  }
+
+  .chip-eliminated {
+    @apply bg-slate-700 text-slate-400 opacity-40 scale-90 border border-slate-600 line-through decoration-red-500 decoration-4;
+  }
+
+  .chip-highlighted {
+    @apply bg-gradient-to-br from-emerald-500 to-emerald-700 border-2 border-emerald-400 scale-110 -translate-y-2 z-10;
+    box-shadow: 0 0 20px rgba(16, 185, 129, 0.6);
+  }
+}
+
+/* Custom Scrollbar for inner content if needed */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.3);
+}
